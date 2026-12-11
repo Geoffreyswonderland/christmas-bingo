@@ -4,7 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0b1f17">
-<title>捌參咖啡聖誕歲末趴 · 我的賓果卡</title>
+<title>聖誕賓果 · 我的賓果卡</title>
+<script src="event.js"></script>
 <style>
   :root{--gold:#f2c86b;--gold2:#b8862f;--red:#c8283a;--cream:#fbf3e2;--muted:rgba(251,243,226,.6)}
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -86,7 +87,7 @@
 <canvas id="confetti"></canvas>
 <div class="wrap">
   <h1>CHRISTMAS BINGO</h1>
-  <div class="sub">捌 參 咖 啡 聖 誕 歲 末 趴</div>
+  <div class="sub" id="evName"></div>
 
   <section id="join">
     <p>先留下你的名字吧 🎄</p>
@@ -126,7 +127,9 @@
 (() => {
 "use strict";
 const $ = s => document.querySelector(s);
-const KEY = "xb-card-v1";
+const KEY = EV.prefix + "xb-card-v1";
+document.title = EV.name + " · 我的賓果卡";
+document.getElementById("evName").textContent = EV.spaced;
 const LINES = [];
 for (let r = 0; r < 5; r++) LINES.push([0,1,2,3,4].map(c => r * 5 + c));
 for (let c = 0; c < 5; c++) LINES.push([0,1,2,3,4].map(r => r * 5 + c));
@@ -134,7 +137,7 @@ LINES.push([0,6,12,18,24], [4,8,12,16,20]);
 
 let st = null;
 // 測試用：網址加上 ?reset 就清掉這支手機的卡片和名字
-if (/[?&]reset\b/.test(location.search)) { try { localStorage.removeItem(KEY); } catch (e) {} history.replaceState(null, "", location.pathname); }
+if (EV.takeReset()) { try { localStorage.removeItem(KEY); } catch (e) {} }
 try { st = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
 

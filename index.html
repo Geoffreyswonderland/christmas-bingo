@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>捌參咖啡聖誕歲末趴 · 賓果開獎機</title>
+<title>聖誕賓果 · 賓果開獎機</title>
+<script src="event.js"></script>
 <style>
   :root{
     --bg1:#0b1f17; --bg2:#06120d;
@@ -136,7 +137,7 @@
 
 <div class="app">
   <section class="left">
-    <div class="brand"><div><h1>CHRISTMAS BINGO</h1><small>捌 參 咖 啡 聖 誕 歲 末 趴</small></div></div>
+    <div class="brand"><div><h1>CHRISTMAS BINGO</h1><small id="evName"></small></div></div>
     <div id="machineWrap"><canvas id="machine"></canvas></div>
     <div class="controls">
       <button class="iconBtn" id="soundBtn" title="音效">🔊 音效</button>
@@ -166,7 +167,7 @@
     <div class="foot">
       <div id="qr"></div>
       <div><b>📱 掃描領取你的賓果卡</b>連成 <span style="color:var(--gold)">兩條線</span> 就喊 BINGO！<br><span id="cardUrl"></span></div>
-      <a class="iconBtn" href="monopoly.html" style="margin-left:auto;text-decoration:none;display:flex;align-items:center;flex:none">🎲 前往大富翁</a>
+      <a class="iconBtn" id="monoLink" href="monopoly.html" style="margin-left:auto;text-decoration:none;display:flex;align-items:center;flex:none">🎲 前往大富翁</a>
     </div>
   </section>
 </div>
@@ -176,6 +177,10 @@
 (() => {
 "use strict";
 const N = 99;
+document.title = EV.name + " · 賓果開獎機";
+document.getElementById("evName").textContent = EV.spaced;
+if (EV.monopoly) document.getElementById("monoLink").href = "monopoly.html" + EV.query;
+else document.getElementById("monoLink").remove();
 const $ = s => document.querySelector(s);
 
 /* ---------- 顏色（像樂透：依號碼區段上色） ---------- */
@@ -192,9 +197,10 @@ const ballBg = n => { const [a,b] = colorOf(n); return `radial-gradient(circle a
 /* ---------- 狀態 ---------- */
 let drawn = [];
 // 測試用：網址加上 ?reset 就清空已開出的號碼
-if (/[?&]reset\b/.test(location.search)) { try { localStorage.removeItem("xb-host-drawn"); } catch (e) {} history.replaceState(null, "", location.pathname); }
-try { drawn = JSON.parse(localStorage.getItem("xb-host-drawn") || "[]").filter(n => n>=1 && n<=N); } catch(e) {}
-const save = () => { try { localStorage.setItem("xb-host-drawn", JSON.stringify(drawn)); } catch(e) {} };
+const DKEY = EV.prefix + "xb-host-drawn";
+if (EV.takeReset()) { try { localStorage.removeItem(DKEY); } catch (e) {} }
+try { drawn = JSON.parse(localStorage.getItem(DKEY) || "[]").filter(n => n>=1 && n<=N); } catch(e) {}
+const save = () => { try { localStorage.setItem(DKEY, JSON.stringify(drawn)); } catch(e) {} };
 let soundOn = true, voiceOn = true;
 try { soundOn = localStorage.getItem("xb-sound") !== "0"; voiceOn = localStorage.getItem("xb-voice") !== "0"; } catch(e) {}
 
@@ -226,7 +232,7 @@ function renderSide() {
 drawn.forEach((n, i) => lightCell(n, i === drawn.length - 1));
 
 /* ---------- QR code ---------- */
-const cardUrl = new URL("card.html", location.href).href;
+const cardUrl = new URL("card.html" + EV.query, location.href).href;
 $("#cardUrl").textContent = cardUrl.replace(/^https?:\/\//, "");
 try {
   const q = qrcode(0, "M"); q.addData(cardUrl); q.make();
