@@ -186,7 +186,7 @@ const $ = s => document.querySelector(s);
 /* ---------- 名單（照名單順序；每人各準備一份天堂、一份地獄） ---------- */
 const PEOPLE = [
   { n: "憨憨", e: "🐻" }, { n: "吉姆", e: "🎩" }, { n: "Hello Kitty", e: "🎀" },
-  { n: "Dear Daniel", e: "💙" }, { n: "WB", e: "⭐" }, { n: "哈姆太郎", e: "🐹" },
+  { n: "Dear Daniel", e: "💙" }, { n: "暖男", e: "☕" }, { n: "哈姆太郎", e: "🐹" },
   { n: "SKY", e: "☁️" }, { n: "阿鵝", e: "🪿" }, { n: "鵝美人", e: "🦢" },
 ];
 const NAMES = PEOPLE.map(p => p.n);
@@ -204,7 +204,7 @@ let st = null;
 try { st = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
 if (!st || !st.heaven) st = { mode: "heaven", heaven: [], hell: [] };
 // 改名：舊紀錄裡的舊名字換成新名字
-const RENAMED = { "丹鵝": "鵝美人", "喬": "Hello Kitty", "喬的男人": "Dear Daniel" };
+const RENAMED = { "丹鵝": "鵝美人", "喬": "Hello Kitty", "喬的男人": "Dear Daniel", "WB": "暖男" };
 ["heaven", "hell"].forEach(m => st[m].forEach(r => { if (RENAMED[r.by]) r.by = RENAMED[r.by]; if (RENAMED[r.from]) r.from = RENAMED[r.from]; }));   // 每筆：{ by: 抽的人, from: 禮物主人, at: 時間 }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
 let soundOn = true; try { soundOn = localStorage.getItem("xb-sound") !== "0"; } catch (e) {}
