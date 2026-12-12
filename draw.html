@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>天堂地獄抽禮物</title>
+<script src="event.js"></script>
+<style>
+  :root{--gold:#f2c86b;--gold2:#b8862f;--red:#c8283a;--cream:#fbf3e2;--muted:rgba(251,243,226,.55);--accent:var(--gold)}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden}
+  body{font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif;color:var(--cream);transition:background 1s;
+    background:radial-gradient(ellipse at 50% 30%,#3b5d4c 0%,transparent 60%),linear-gradient(170deg,#173b2c,#081510)}
+  body.heaven{background:radial-gradient(ellipse at 50% 20%,#fff3cf 0%,#d9b469 25%,transparent 65%),radial-gradient(ellipse at 50% 100%,#5b3b0f,transparent 60%),linear-gradient(180deg,#8a6a2e,#2a1a06)}
+  body.hell{--accent:#ff4a3d;background:radial-gradient(ellipse at 50% 100%,#ff3b1f55 0%,transparent 55%),radial-gradient(ellipse at 50% 10%,#3a0608,transparent 60%),linear-gradient(180deg,#1a0305,#050101)}
+  #bg,#fx{position:fixed;inset:0;pointer-events:none}
+  #bg{z-index:0}#fx{z-index:70}
+  .serif{font-family:"Didot","Bodoni 72","Times New Roman",serif}
+  .goldText{background:linear-gradient(180deg,#fff7dc,var(--gold) 45%,var(--gold2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  body.hell .goldText{background:linear-gradient(180deg,#ffd0c8,#ff4a3d 50%,#8a0c0c);-webkit-background-clip:text;background-clip:text}
+  button{font-family:inherit}
+  .btn{font-size:20px;font-weight:800;letter-spacing:.2em;padding:.75em 2.2em;border:none;border-radius:999px;cursor:pointer;color:#3b2405;
+    background:linear-gradient(180deg,#fff0bd 0%,var(--gold) 40%,var(--gold2) 100%);
+    box-shadow:0 10px 30px rgba(242,200,107,.35),inset 0 -4px 0 rgba(0,0,0,.18),inset 0 2px 0 rgba(255,255,255,.7);transition:transform .1s,filter .2s}
+  body.hell .btn{color:#fff;background:linear-gradient(180deg,#ff8a7a 0%,#e0281c 45%,#6e0808 100%);box-shadow:0 10px 30px rgba(255,60,40,.4),inset 0 -4px 0 rgba(0,0,0,.25),inset 0 2px 0 rgba(255,255,255,.4)}
+  .btn:hover{filter:brightness(1.07)}.btn:active{transform:translateY(3px)}
+  .btn .k{font-size:10px;opacity:.6;margin-left:.8em;letter-spacing:.1em}
+  .ghost{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);color:var(--cream);border-radius:999px;padding:.55em 1.2em;font-size:14px;cursor:pointer}
+  .ghost:hover{background:rgba(255,255,255,.16)}
+  .ghost.armed{background:var(--red);border-color:var(--red)}
+
+  .app{position:relative;z-index:1;height:100vh;display:grid;grid-template-columns:1fr 330px;grid-template-rows:auto 1fr;gap:0 2vw;padding:2.4vh 2.4vw}
+  header{grid-column:1/3;display:flex;align-items:center;gap:20px;margin-bottom:1vh}
+  header h1{font-size:clamp(24px,3.2vw,44px);letter-spacing:.08em}
+  header .sub{color:var(--muted);letter-spacing:.35em;font-size:13px}
+  .modes{margin-left:auto;display:flex;gap:6px;padding:6px;border-radius:999px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.12)}
+  .modes button{border:none;border-radius:999px;padding:.6em 1.4em;font-size:17px;font-weight:800;cursor:pointer;color:var(--muted);background:transparent;transition:all .3s}
+  .modes button.on.heaven{background:linear-gradient(180deg,#fff7dc,#f2c86b);color:#4a2e05;box-shadow:0 0 20px rgba(255,220,130,.6)}
+  .modes button.on.hell{background:linear-gradient(180deg,#ff6b5a,#a10e0e);color:#fff;box-shadow:0 0 20px rgba(255,60,40,.6)}
+
+  main{position:relative;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .stage{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vh;transition:opacity .5s,transform .5s}
+  .stage.hidden{opacity:0;pointer-events:none;transform:scale(.96)}
+  .prompt{font-size:clamp(20px,2.4vw,32px);font-weight:800;letter-spacing:.1em;text-align:center}
+  .prompt small{display:block;font-size:15px;font-weight:400;color:var(--muted);letter-spacing:.1em;margin-top:6px}
+
+  /* 選名字 */
+  .names{display:grid;grid-template-columns:repeat(3,minmax(0,220px));gap:18px}
+  .who{position:relative;display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:20px;cursor:pointer;text-align:left;
+    background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.14);color:var(--cream);transition:transform .2s,background .2s,border-color .2s;font-size:22px;font-weight:800}
+  .who:hover:not(:disabled){transform:translateY(-4px) scale(1.03);border-color:var(--accent);background:rgba(255,255,255,.14)}
+  .who .av{width:52px;height:52px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:28px;background:rgba(255,255,255,.12)}
+  .who small{display:block;font-size:12px;font-weight:500;color:var(--muted);margin-top:2px}
+  .who:disabled{cursor:default;opacity:.38;filter:grayscale(.6)}
+  .who:disabled::after{content:"✓ 已抽";position:absolute;top:8px;right:12px;font-size:12px;color:var(--accent);font-weight:700}
+
+  /* 3D 轉盤 */
+  .scene{width:min(62vw,900px);height:min(46vh,420px);perspective:1100px;position:relative}
+  .ring{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d}
+  .slot{position:absolute;left:0;top:0;transform-style:preserve-3d}
+  .gbox{position:absolute;width:var(--bw);height:var(--bw);left:calc(var(--bw)/-2);top:calc(var(--bw)/-2);transition:filter .3s}
+  .gbox .body{position:absolute;left:4%;right:4%;top:26%;bottom:0;border-radius:8px;background:linear-gradient(145deg,#ff6b78,#c8283a 55%,#7a1020);box-shadow:inset 0 -10px 20px rgba(0,0,0,.25),0 18px 30px rgba(0,0,0,.35)}
+  .gbox .lid{position:absolute;left:0;right:0;top:12%;height:20%;border-radius:8px;background:linear-gradient(145deg,#ff8a95,#d6303f 60%,#8a1424);box-shadow:0 6px 12px rgba(0,0,0,.3)}
+  .gbox .rv{position:absolute;top:12%;bottom:0;left:44%;width:12%;background:linear-gradient(90deg,#d4a23a,#fff1b8,#d4a23a)}
+  .gbox .rh{position:absolute;left:4%;right:4%;top:56%;height:12%;background:linear-gradient(180deg,#d4a23a,#fff1b8,#d4a23a)}
+  .gbox .bow{position:absolute;left:50%;top:0;transform:translateX(-50%);font-size:calc(var(--bw)*.34);line-height:1;filter:drop-shadow(0 3px 4px rgba(0,0,0,.3))}
+  .gbox .mark{position:absolute;left:50%;top:60%;transform:translate(-50%,-50%);font-size:calc(var(--bw)*.3);font-weight:900;color:rgba(255,255,255,.9);text-shadow:0 2px 6px rgba(0,0,0,.4);z-index:2}
+  body.heaven .gbox .body{background:linear-gradient(145deg,#fffdf4,#f7e7b8 55%,#cfae5c)}
+  body.heaven .gbox .lid{background:linear-gradient(145deg,#ffffff,#f9ecc4 60%,#d8b766)}
+  body.heaven .gbox .mark{color:#b8862f}
+  body.hell .gbox .body{background:linear-gradient(145deg,#3a3a3a,#141414 55%,#000)}
+  body.hell .gbox .lid{background:linear-gradient(145deg,#4a4a4a,#1c1c1c 60%,#050505)}
+  body.hell .gbox .rv{background:linear-gradient(90deg,#7a0a0a,#ff3b2f,#7a0a0a)}
+  body.hell .gbox .rh{background:linear-gradient(180deg,#7a0a0a,#ff3b2f,#7a0a0a)}
+  .slot.front .gbox{filter:drop-shadow(0 0 22px var(--accent)) brightness(1.1)}
+  .drawBar{display:flex;gap:12px;align-items:center}
+  .drawer{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:800}
+  .drawer .av{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;background:rgba(255,255,255,.14);box-shadow:0 0 0 3px var(--accent)}
+
+  /* 揭曉 */
+  #reveal{position:fixed;inset:0;z-index:64;display:none;align-items:center;justify-content:center}
+  #reveal.show{display:flex}
+  #shade{position:fixed;inset:0;z-index:55;background:rgba(0,0,0,0);pointer-events:none;transition:background .6s}
+  #shade.on{background:rgba(0,0,0,.6)}
+  .rays{position:fixed;z-index:58;left:50%;top:50%;width:150vmax;height:150vmax;margin:-75vmax 0 0 -75vmax;border-radius:50%;pointer-events:none;opacity:0;
+    background:repeating-conic-gradient(from 0deg,rgba(255,240,190,.55) 0deg 5deg,transparent 5deg 15deg);
+    -webkit-mask:radial-gradient(circle,#000 5%,transparent 55%);mask:radial-gradient(circle,#000 5%,transparent 55%);animation:spin 14s linear infinite}
+  body.hell .rays{background:repeating-conic-gradient(from 0deg,rgba(255,60,30,.5) 0deg 4deg,transparent 4deg 20deg)}
+  @keyframes spin{to{rotate:360deg}}
+  .bigBox{position:fixed;z-index:62;--bw:220px;width:var(--bw);height:var(--bw);left:0;top:0;will-change:transform}
+  .bigBox .gbox{left:0;top:0}
+  .card{position:fixed;z-index:65;left:50%;top:50%;width:min(560px,86vw);padding:34px 30px 28px;border-radius:30px;text-align:center;transform:translate(-50%,-50%);
+    background:linear-gradient(180deg,#fffaf0,#f6e3b0);color:#3b2405;box-shadow:0 0 0 4px #fff3c4,0 0 80px rgba(255,220,130,.8),0 40px 100px rgba(0,0,0,.5);display:none}
+  body.hell .card{background:linear-gradient(180deg,#2a0507,#0d0102);color:#ffd9d4;box-shadow:0 0 0 3px #ff3b2f,0 0 80px rgba(255,50,30,.7),0 40px 100px rgba(0,0,0,.7);animation:flicker 2.2s infinite}
+  @keyframes flicker{0%,100%{box-shadow:0 0 0 3px #ff3b2f,0 0 80px rgba(255,50,30,.7),0 40px 100px rgba(0,0,0,.7)}45%{box-shadow:0 0 0 3px #ff7a3d,0 0 120px rgba(255,90,30,.9),0 40px 100px rgba(0,0,0,.7)}55%{box-shadow:0 0 0 3px #b3120c,0 0 60px rgba(200,20,10,.6),0 40px 100px rgba(0,0,0,.7)}}
+  .card .tag{display:inline-block;padding:5px 16px;border-radius:999px;font-size:14px;letter-spacing:.3em;font-weight:800;background:rgba(0,0,0,.08)}
+  body.hell .card .tag{background:rgba(255,60,40,.2)}
+  .card .for{margin-top:14px;font-size:18px;opacity:.75}
+  .card .from{font-size:clamp(46px,6vw,76px);font-weight:900;line-height:1.15;margin:6px 0 4px;letter-spacing:.04em}
+  .card .from .av{font-size:.8em;margin-right:.15em}
+  .card .gift{font-size:22px;font-weight:800;letter-spacing:.1em}
+  .card .btns{margin-top:22px;display:flex;justify-content:center;gap:12px}
+  .shake{animation:shake .5s cubic-bezier(.36,.07,.19,.97) both}
+  @keyframes shake{10%,90%{transform:translate(-2px,1px)}20%,80%{transform:translate(4px,-2px)}30%,50%,70%{transform:translate(-7px,3px)}40%,60%{transform:translate(7px,-3px)}}
+  #flash{position:fixed;inset:0;z-index:66;pointer-events:none;opacity:0;background:#fff}
+  body.hell #flash{background:#ff2a1a}
+
+  /* 結果清單 */
+  aside{min-height:0;display:flex;flex-direction:column;gap:10px}
+  aside h2{font-size:14px;letter-spacing:.3em;color:var(--muted);font-weight:600;display:flex;justify-content:space-between;align-items:center}
+  .results{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:7px}
+  .res{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.08);font-size:16px}
+  .res .a{flex:1;min-width:0;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .res .arrow{color:var(--muted);font-size:13px}
+  .res .b{flex:1;min-width:0;text-align:right;font-weight:800;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .res.empty .b{color:var(--muted);font-weight:400}
+  .res.new{animation:newRow 1.2s ease-out}
+  @keyframes newRow{0%{background:var(--accent);transform:scale(1.04)}100%{}}
+  .foot{display:flex;gap:8px;flex-wrap:wrap}
+  .count{font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body class="heaven">
+<canvas id="bg"></canvas>
+<canvas id="fx"></canvas>
+<div id="shade"></div>
+<div id="flash"></div>
+
+<div class="app" id="app">
+  <header>
+    <div>
+      <h1 class="serif goldText" id="title">天堂地獄抽禮物</h1>
+      <div class="sub" id="evName"></div>
+    </div>
+    <div class="modes">
+      <button class="heaven" data-mode="heaven">🎁 抽天堂</button>
+      <button class="hell" data-mode="hell">💀 抽地獄</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="stage" id="pickStage">
+      <div class="prompt" id="pickPrompt"></div>
+      <div class="names" id="names"></div>
+    </section>
+    <section class="stage hidden" id="drawStage">
+      <div class="drawer" id="drawer"></div>
+      <div class="scene" id="scene"><div class="ring" id="ring"></div></div>
+      <div class="drawBar">
+        <button class="ghost" id="backBtn">← 換人</button>
+        <button class="btn" id="spinBtn">開始轉<span class="k">SPACE</span></button>
+      </div>
+      <div class="prompt"><small id="spinHint">按下開始，禮物盒會轉起來；再按一次就停下</small></div>
+    </section>
+  </main>
+
+  <aside>
+    <h2><span id="resTitle">抽獎結果</span><span class="count" id="resCount"></span></h2>
+    <div class="results" id="results"></div>
+    <div class="foot">
+      <button class="ghost" id="undoBtn">↶ 撤銷上一筆</button>
+      <button class="ghost" id="resetBtn">↺ 這一區重來</button>
+      <button class="ghost" id="soundBtn">🔊</button>
+      <button class="ghost" id="fsBtn">⛶</button>
+      <a class="ghost" id="bingoLink" href="./" style="text-decoration:none">🎱 賓果</a>
+    </div>
+  </aside>
+</div>
+
+<div class="rays" id="rays"></div>
+<div id="reveal">
+  <div class="card" id="card">
+    <div class="tag" id="cTag"></div>
+    <div class="for" id="cFor"></div>
+    <div class="from" id="cFrom"></div>
+    <div class="gift" id="cGift"></div>
+    <div class="btns"><button class="btn" id="okBtn">收下！<span class="k">SPACE</span></button></div>
+  </div>
+</div>
+
+<script>
+(() => {
+"use strict";
+const $ = s => document.querySelector(s);
+
+/* ---------- 名單（照名單順序；每人各準備一份天堂、一份地獄） ---------- */
+const PEOPLE = [
+  { n: "憨憨", e: "🐻" }, { n: "吉姆", e: "🎩" }, { n: "喬", e: "🎸" },
+  { n: "喬的男人", e: "💪" }, { n: "WB", e: "⭐" }, { n: "哈姆太郎", e: "🐹" },
+  { n: "SKY", e: "☁️" }, { n: "阿鵝", e: "🪿" }, { n: "丹鵝", e: "🦢" },
+];
+const NAMES = PEOPLE.map(p => p.n);
+const emo = n => (PEOPLE.find(p => p.n === n) || {}).e || "🎄";
+const MODE = { heaven: { label: "天堂", ic: "🎁", gift: "天堂禮物" }, hell: { label: "地獄", ic: "💀", gift: "地獄禮物" } };
+
+document.title = EV.name + " · 天堂地獄抽禮物";
+$("#evName").textContent = EV.spaced;
+$("#bingoLink").href = "./" + EV.query;
+
+/* ---------- 狀態 ---------- */
+const KEY = EV.prefix + "xb-draw-v1";
+if (EV.takeReset()) { try { localStorage.removeItem(KEY); } catch (e) {} }
+let st = null;
+try { st = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
+if (!st || !st.heaven) st = { mode: "heaven", heaven: [], hell: [] };   // 每筆：{ by: 抽的人, from: 禮物主人, at: 時間 }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+let soundOn = true; try { soundOn = localStorage.getItem("xb-sound") !== "0"; } catch (e) {}
+let current = null, phase = "pick"; // pick | ready | spinning | stopping | reveal
+
+const recs = () => st[st.mode];
+const drawnBy = () => new Set(recs().map(r => r.by));
+const giftsLeft = () => NAMES.filter(n => !recs().some(r => r.from === n));
+const drawersLeft = () => NAMES.filter(n => !drawnBy().has(n));
+
+/* 剩下的人和禮物能不能全部配對，而且沒有人拿到自己的（避免最後一個人只剩自己的禮物） */
+function canMatch(drawers, gifts) {
+  if (!drawers.length) return true;
+  const [d, ...rest] = drawers;
+  for (let i = 0; i < gifts.length; i++) {
+    if (gifts[i] === d) continue;
+    if (canMatch(rest, gifts.slice(0, i).concat(gifts.slice(i + 1)))) return true;
+  }
+  return false;
+}
+function pickGift(drawer) {
+  const others = drawersLeft().filter(n => n !== drawer);
+  const ok = giftsLeft().filter(g => g !== drawer && canMatch(others, giftsLeft().filter(x => x !== g)));
+  return ok[Math.floor(Math.random() * ok.length)];
+}
+
+/* ---------- 音效 ---------- */
+let ac = null, master = null;
+function audio() { if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = .85; master.connect(ac.destination); } if (ac.state === "suspended") ac.resume(); return ac; }
+function tone(f, t, len, vol, type = "sine") { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(g); g.connect(master); o.start(t); o.stop(t + len + .02); }
+function noise(t, len, vol, freq, type = "bandpass", q = 1) { const b = ac.createBuffer(1, ac.sampleRate * len, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1); const s = ac.createBufferSource(); s.buffer = b; const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q; const g = ac.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + len); s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + len); }
+const play = fn => { if (!soundOn) return; try { audio(); fn(ac.currentTime); } catch (e) {} };
+const sfx = {
+  select: () => play(t => { tone(880, t, .15, .15, "triangle"); tone(1320, t + .07, .2, .1, "triangle"); }),
+  tick: () => play(t => st.mode === "hell" ? tone(180, t, .06, .25, "square") : tone(1900, t, .05, .12, "triangle")),
+  whoosh: () => play(t => { noise(t, 1.2, .25, 600, "bandpass", .6); }),
+  heavenOpen: () => play(t => {
+    [523, 659, 784, 1047, 1319, 1568, 2093].forEach((f, i) => { tone(f, t + i * .07, 1.8, .14); tone(f * 2, t + i * .07, .6, .03); });
+    [261, 329, 392].forEach(f => tone(f, t, 2.5, .08, "triangle")); noise(t, 1.5, .08, 8000, "highpass");
+  }),
+  hellOpen: () => play(t => {
+    noise(t, 1.8, .9, 120, "lowpass", .7); tone(55, t, 1.8, .5, "sawtooth"); tone(58, t, 1.8, .4, "sawtooth");
+    [[220, 0], [233, .05], [311, .1]].forEach(([f, d]) => tone(f, t + .5 + d, 1.6, .12, "sawtooth"));
+    noise(t + .02, .25, .8, 3000, "highpass");
+  }),
+  rumble: () => play(t => { noise(t, 1.4, .5, 80, "lowpass", 1); tone(40, t, 1.4, .3, "sine"); }),
+  sparkle: () => play(t => { for (let i = 0; i < 10; i++) tone(2000 + Math.random() * 2500, t + i * .06, .25, .05); }),
+};
+
+/* ---------- 名字 ---------- */
+function renderNames() {
+  const box = $("#names"); box.innerHTML = "";
+  const done = drawnBy();
+  NAMES.forEach(n => {
+    const b = document.createElement("button"); b.className = "who";
+    const r = recs().find(x => x.by === n);
+    b.innerHTML = `<span class="av">${emo(n)}</span><span>${esc(n)}<small>${r ? `抽到 ${esc(r.from)} 的` : "點我開始抽"}</small></span>`;
+    b.disabled = done.has(n);
+    b.onclick = () => choose(n);
+    box.appendChild(b);
+  });
+  const m = MODE[st.mode], left = drawersLeft().length;
+  $("#pickPrompt").innerHTML = left ? `${m.ic} 誰要抽${m.label}禮物？<small>先點自己的名字，系統保證不會抽到自己準備的禮物</small>`
+                                    : `${m.ic} ${m.label}禮物全部抽完了！<small>${st.mode === "heaven" ? "切到右上角「抽地獄」繼續" : "切到右上角「抽天堂」看看結果"}</small>`;
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+/* ---------- 結果 ---------- */
+let newRow = null;
+function renderResults() {
+  const box = $("#results"); box.innerHTML = "";
+  NAMES.forEach(n => {
+    const r = recs().find(x => x.by === n);
+    const el = document.createElement("div"); el.className = "res" + (r ? "" : " empty") + (n === newRow ? " new" : "");
+    el.innerHTML = `<span class="a">${emo(n)} ${esc(n)}</span><span class="arrow">抽到</span><span class="b">${r ? esc(r.from) + " 的" : "—"}</span>`;
+    box.appendChild(el);
+  });
+  newRow = null;
+  $("#resTitle").textContent = `${MODE[st.mode].ic} ${MODE[st.mode].label}結果`;
+  $("#resCount").textContent = `${recs().length} / ${NAMES.length}`;
+}
+
+/* ---------- 模式切換 ---------- */
+function setMode(m) {
+  if (phase !== "pick" && phase !== "ready") return;
+  st.mode = m; save();
+  document.body.className = m;
+  document.querySelectorAll(".modes button").forEach(b => b.classList.toggle("on", b.dataset.mode === m));
+  $("#title").textContent = m === "heaven" ? "天堂禮物抽抽樂" : "地獄禮物抽抽樂";
+  bgMode(m);
+  toPick();
+}
+document.querySelectorAll(".modes button").forEach(b => b.onclick = () => { audio(); setMode(b.dataset.mode); });
+
+/* ---------- 轉盤 ---------- */
+const ring = $("#ring");
+let slots = [], rot = 0, vel = .25, step = 0, radius = 0, stopPlan = null, lastTickIdx = 0;
+function buildRing() {
+  ring.innerHTML = ""; slots = [];
+  const count = giftsLeft().length;
+  const scene = $("#scene").getBoundingClientRect();
+  const bw = Math.min(scene.height * .55, 170);
+  ring.style.setProperty("--bw", bw + "px");
+  step = 2 * Math.PI / count;
+  radius = count <= 1 ? 0 : Math.max(bw * .9, Math.min(scene.width * .42, (bw * 1.25) / (2 * Math.sin(Math.PI / count))));
+  for (let i = 0; i < count; i++) {
+    const s = document.createElement("div"); s.className = "slot";
+    s.innerHTML = `<div class="gbox"><div class="body"></div><div class="rv"></div><div class="rh"></div><div class="lid"></div><div class="bow">${st.mode === "hell" ? "💀" : "🎀"}</div><div class="mark">?</div></div>`;
+    ring.appendChild(s); slots.push(s);
+  }
+  layoutRing();
+}
+function layoutRing() {
+  let best = 0, bestZ = -Infinity;
+  slots.forEach((s, i) => {
+    const a = rot + i * step;
+    const x = Math.sin(a) * radius, z = Math.cos(a) * radius;
+    const bob = Math.sin(performance.now() / 600 + i) * 6;
+    s.style.transform = `translate3d(${x}px,${bob}px,${z}px)`;
+    s.style.zIndex = Math.round(z + 1000);
+    s.style.opacity = .45 + .55 * (z / (radius || 1) + 1) / 2;
+    if (z > bestZ) { bestZ = z; best = i; }
+  });
+  slots.forEach((s, i) => s.classList.toggle("front", i === best));
+  return best;
+}
+const frontIndex = () => { const k = Math.round(-rot / step); return ((k % slots.length) + slots.length) % slots.length; };
+let lastT = performance.now();
+function loop(now) {
+  const dt = Math.min(.05, (now - lastT) / 1000); lastT = now;
+  if (slots.length) {
+    if (phase === "spinning") { vel = Math.min(14, vel + 20 * dt); rot -= vel * dt; }
+    else if (phase === "stopping" && stopPlan) {
+      const p = Math.min(1, (now - stopPlan.t0) / stopPlan.dur);
+      const e = 1 - Math.pow(1 - p, 3.2);
+      rot = stopPlan.from + (stopPlan.to - stopPlan.from) * e;
+      if (p >= 1) { stopPlan.done(); stopPlan = null; }
+    } else if (phase === "ready") { rot -= .35 * dt; }
+    const fi = frontIndex();
+    if (fi !== lastTickIdx && (phase === "spinning" || phase === "stopping")) { sfx.tick(); lastTickIdx = fi; }
+    layoutRing();
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+/* ---------- 流程 ---------- */
+function toPick() {
+  phase = "pick"; current = null;
+  $("#pickStage").classList.remove("hidden"); $("#drawStage").classList.add("hidden");
+  renderNames(); renderResults();
+}
+function choose(n) {
+  audio(); sfx.select(); current = n; phase = "ready"; vel = .25;
+  $("#drawer").innerHTML = `<span class="av">${emo(n)}</span>${esc(n)} 要抽${MODE[st.mode].label}禮物`;
+  $("#spinBtn").innerHTML = `開始轉<span class="k">SPACE</span>`; $("#spinBtn").disabled = false;
+  $("#spinHint").textContent = "按下開始，禮物盒會轉起來；再按一次就停下";
+  $("#pickStage").classList.add("hidden"); $("#drawStage").classList.remove("hidden");
+  requestAnimationFrame(buildRing);
+}
+$("#backBtn").onclick = () => { if (phase === "ready") toPick(); };
+function spinPress() {
+  if (phase === "ready") {
+    phase = "spinning"; sfx.whoosh();
+    $("#spinBtn").innerHTML = `停！<span class="k">SPACE</span>`;
+    $("#spinHint").textContent = "看準時機，再按一次停下來！";
+  } else if (phase === "spinning") {
+    phase = "stopping"; $("#spinBtn").disabled = true; $("#spinHint").textContent = "慢慢停下來了…";
+    // 從目前位置再轉 1～2 圈，剛好停在某一個盒子正前方
+    const extra = (1.2 + Math.random() * .8) * 2 * Math.PI;
+    let target = Math.round((rot - extra) / step) * step;
+    stopPlan = { from: rot, to: target, t0: performance.now(), dur: 2600 + Math.random() * 900, done: () => reveal(frontIndex()) };
+  }
+}
+$("#spinBtn").onclick = spinPress;
+
+/* ---------- 揭曉 ---------- */
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function reveal(idx) {
+  phase = "reveal";
+  const from = pickGift(current);
+  const isHell = st.mode === "hell";
+  const src = slots[idx].querySelector(".gbox"), r = src.getBoundingClientRect();
+  // 把選中的盒子「拿出來」到最前面
+  const big = document.createElement("div"); big.className = "bigBox";
+  const bw = Math.min(innerWidth, innerHeight) * .32;
+  big.style.setProperty("--bw", bw + "px");
+  big.innerHTML = src.outerHTML; document.body.appendChild(big);
+  const box = big.firstElementChild; box.style.filter = "none";
+  slots[idx].style.visibility = "hidden";
+  const cx = innerWidth / 2 - bw / 2, cy = innerHeight / 2 - bw / 2;
+  $("#shade").classList.add("on");
+  await big.animate([
+    { transform: `translate(${r.left}px,${r.top}px) scale(${r.width / bw})` },
+    { transform: `translate(${cx}px,${cy - 40}px) scale(1.08)`, offset: .8 },
+    { transform: `translate(${cx}px,${cy}px) scale(1)` },
+  ], { duration: 900, easing: "cubic-bezier(.2,.8,.3,1)", fill: "forwards" }).finished;
+
+  if (!isHell) {
+    // 天堂：盒子發光、輕輕晃、蓋子彈飛、光芒＋金色粒子噴泉
+    sfx.sparkle();
+    await box.animate([{ transform: "rotate(0)" }, { transform: "rotate(-6deg)" }, { transform: "rotate(6deg)" }, { transform: "rotate(-4deg)" }, { transform: "rotate(0)" }], { duration: 900, iterations: 1 }).finished;
+    box.style.filter = "drop-shadow(0 0 40px #fff6c8) brightness(1.15)";
+    await sleep(250);
+    sfx.heavenOpen();
+    const lid = box.querySelector(".lid"), bow = box.querySelector(".bow");
+    [lid, bow].forEach((el, i) => el.animate([{ transform: el === bow ? "translateX(-50%)" : "none" }, { transform: `${el === bow ? "translateX(-50%) " : ""}translate(${i ? 120 : -80}px,-${innerHeight * .6}px) rotate(${i ? 540 : -380}deg)`, opacity: 0 }], { duration: 1200, easing: "cubic-bezier(.2,.6,.4,1)", fill: "forwards" }));
+    $("#rays").animate([{ opacity: 0, transform: "scale(.3)" }, { opacity: 1, transform: "scale(1)" }], { duration: 900, fill: "forwards", easing: "ease-out" });
+    flash(.8, 500);
+    fountain(innerWidth / 2, innerHeight / 2 - bw * .1, ["#fff6c8", "#f2c86b", "#ffffff", "#ffd54a", "#ffe9a8"], 260, false);
+    await sleep(700);
+  } else {
+    // 地獄：盒子越抖越兇、螢幕震動、閃紅光、炸開冒煙和火星
+    sfx.rumble();
+    const shakeFrames = []; for (let i = 0; i <= 20; i++) { const a = i / 20 * 14; shakeFrames.push({ transform: `translate(${(Math.random() - .5) * a}px,${(Math.random() - .5) * a}px) rotate(${(Math.random() - .5) * a * .8}deg)` }); }
+    await box.animate(shakeFrames, { duration: 1400 }).finished;
+    box.style.filter = "drop-shadow(0 0 40px #ff2a1a) brightness(1.3)";
+    sfx.hellOpen();
+    $("#app").classList.remove("shake"); void $("#app").offsetWidth; $("#app").classList.add("shake");
+    flash(.9, 700, 3);
+    const lid = box.querySelector(".lid"), bow = box.querySelector(".bow");
+    lid.animate([{ transform: "none" }, { transform: `translate(-40px,-${innerHeight * .7}px) rotate(-720deg)`, opacity: 0 }], { duration: 900, easing: "cubic-bezier(.1,.7,.3,1)", fill: "forwards" });
+    bow.animate([{ transform: "translateX(-50%) scale(1)" }, { transform: "translateX(-50%) scale(4)", opacity: 0 }], { duration: 900, fill: "forwards" });
+    $("#rays").animate([{ opacity: 0, transform: "scale(.2)" }, { opacity: .9, transform: "scale(1.1)" }], { duration: 600, fill: "forwards" });
+    smoke(innerWidth / 2, innerHeight / 2);
+    fountain(innerWidth / 2, innerHeight / 2 - bw * .1, ["#ff3b1f", "#ff8a3d", "#ffd166", "#8a0c0c", "#ff5a2a"], 260, true);
+    await sleep(800);
+  }
+  big.animate([{ opacity: 1 }, { opacity: 0, transform: `translate(${cx}px,${cy + 80}px) scale(.8)` }], { duration: 500, fill: "forwards" }).finished.then(() => big.remove());
+  // 卡片
+  const m = MODE[st.mode];
+  $("#cTag").textContent = `${m.ic} ${m.gift}`;
+  $("#cFor").textContent = `${current} 抽到了`;
+  $("#cFrom").innerHTML = `<span class="av">${emo(from)}</span>${esc(from)}`;
+  $("#cGift").textContent = `準備的${m.gift}`;
+  pending = { by: current, from, at: Date.now() };
+  $("#reveal").classList.add("show");
+  const card = $("#card"); card.style.display = "block";
+  await card.animate([{ transform: "translate(-50%,-30%) scale(.3) rotateX(80deg)", opacity: 0 }, { transform: "translate(-50%,-50%) scale(1.06) rotateX(-8deg)", opacity: 1, offset: .7 }, { transform: "translate(-50%,-50%) scale(1) rotateX(0)" }], { duration: 750, easing: "cubic-bezier(.2,1.2,.4,1)" });
+}
+let pending = null;
+function accept() {
+  if (!pending) return;
+  recs().push(pending); newRow = pending.by; pending = null; save();
+  $("#card").style.display = "none"; $("#reveal").classList.remove("show"); $("#shade").classList.remove("on");
+  $("#rays").animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: "forwards" });
+  const done = drawersLeft().length === 0;
+  toPick();
+  if (done) celebrate();
+}
+$("#okBtn").onclick = accept;
+function celebrate() {
+  sfx.heavenOpen();
+  for (let i = 0; i < 5; i++) setTimeout(() => fountain(innerWidth * (.2 + Math.random() * .6), innerHeight * (.3 + Math.random() * .3), st.mode === "hell" ? ["#ff3b1f", "#ffd166", "#ff8a3d"] : ["#fff6c8", "#f2c86b", "#ffffff", "#4fd18b", "#ff5a6a"], 120, st.mode === "hell"), i * 300);
+}
+
+/* ---------- 撤銷／重來 ---------- */
+$("#undoBtn").onclick = () => {
+  if (phase !== "pick" || !recs().length) return;
+  const r = recs().pop(); save(); toPick();
+};
+let armT = null;
+$("#resetBtn").onclick = e => {
+  if (phase !== "pick") return;
+  const b = e.currentTarget;
+  if (!b.classList.contains("armed")) { b.classList.add("armed"); b.textContent = `再按一次清空${MODE[st.mode].label}`; clearTimeout(armT); armT = setTimeout(() => { b.classList.remove("armed"); b.textContent = "↺ 這一區重來"; }, 3000); return; }
+  clearTimeout(armT); b.classList.remove("armed"); b.textContent = "↺ 這一區重來";
+  st[st.mode] = []; save(); toPick();
+};
+$("#soundBtn").onclick = () => { soundOn = !soundOn; try { localStorage.setItem("xb-sound", soundOn ? "1" : "0"); } catch (e) {} $("#soundBtn").textContent = soundOn ? "🔊" : "🔇"; };
+$("#soundBtn").textContent = soundOn ? "🔊" : "🔇";
+$("#fsBtn").onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.(); };
+addEventListener("keydown", e => {
+  if (e.code !== "Space" && e.code !== "Enter") return;
+  e.preventDefault(); if (e.repeat) return;
+  if (pending) accept();
+  else if (phase === "ready" || phase === "spinning") spinPress();
+});
+addEventListener("resize", () => { if (phase === "ready") buildRing(); });
+
+/* ---------- 特效：閃光、粒子、煙 ---------- */
+function flash(op, dur, times = 1) {
+  const f = $("#flash"), frames = [];
+  for (let i = 0; i < times; i++) frames.push({ opacity: op }, { opacity: 0 });
+  f.animate([{ opacity: 0 }, ...frames], { duration: dur, easing: "ease-out" });
+}
+const fx = $("#fx"), fctx = fx.getContext("2d"); let parts = [], fxOn = false;
+function fxStart() { if (!fxOn) { fxOn = true; fx.width = innerWidth; fx.height = innerHeight; requestAnimationFrame(fxLoop); } }
+function fountain(x, y, cols, n, ember) {
+  for (let i = 0; i < n; i++) {
+    const a = -Math.PI / 2 + (Math.random() - .5) * (ember ? 2.6 : 1.9), s = 6 + Math.random() * 12;
+    parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, g: ember ? .12 : .28, life: 90 + Math.random() * 60, max: 150, c: cols[i % cols.length],
+      r: ember ? 1.5 + Math.random() * 3 : 2 + Math.random() * 4, kind: ember ? "ember" : (Math.random() < .35 ? "star" : "confetti"), rot: Math.random() * 6, vr: (Math.random() - .5) * .3 });
+  }
+  fxStart();
+}
+function smoke(x, y) {
+  for (let i = 0; i < 40; i++) parts.push({ x: x + (Math.random() - .5) * 120, y: y + (Math.random() - .5) * 60, vx: (Math.random() - .5) * 3, vy: -1 - Math.random() * 2.5, g: -.01,
+    life: 45 + Math.random() * 25, max: 70, c: "rgba(120,20,10,", r: 30 + Math.random() * 40, kind: "smoke" });
+  fxStart();
+}
+function fxLoop() {
+  fctx.clearRect(0, 0, fx.width, fx.height);
+  parts = parts.filter(p => p.life > 0);
+  for (const p of parts) {
+    p.vy += p.g; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.life--; const a = Math.min(1, p.life / 50);
+    if (p.kind === "smoke") { const grow = 1 + (1 - p.life / p.max) * 1.5; fctx.fillStyle = p.c + (.28 * a) + ")"; fctx.beginPath(); fctx.arc(p.x, p.y, p.r * grow, 0, Math.PI * 2); fctx.fill(); continue; }
+    fctx.globalAlpha = a;
+    if (p.kind === "ember") { fctx.shadowColor = p.c; fctx.shadowBlur = 10; fctx.fillStyle = p.c; fctx.beginPath(); fctx.arc(p.x + Math.sin(p.life / 6) * 2, p.y, p.r, 0, Math.PI * 2); fctx.fill(); fctx.shadowBlur = 0; }
+    else if (p.kind === "star") { fctx.fillStyle = p.c; drawStar(p.x, p.y, p.r * 1.8, p.rot += p.vr); }
+    else { fctx.save(); fctx.translate(p.x, p.y); fctx.rotate(p.rot += p.vr); fctx.fillStyle = p.c; fctx.fillRect(-p.r, -p.r / 2, p.r * 2, p.r); fctx.restore(); }
+  }
+  fctx.globalAlpha = 1;
+  if (parts.length) requestAnimationFrame(fxLoop); else { fxOn = false; fctx.clearRect(0, 0, fx.width, fx.height); }
+}
+function drawStar(x, y, r, rot) { fctx.beginPath(); for (let i = 0; i < 10; i++) { const a = rot + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; fctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } fctx.closePath(); fctx.fill(); }
+
+/* ---------- 背景：天堂是飄落的光點和羽毛般的雪，地獄是往上竄的火星 ---------- */
+const bg = $("#bg"), bctx = bg.getContext("2d"); let bgMode_ = "heaven", motes = [];
+function bgMode(m) { bgMode_ = m; motes = Array.from({ length: 90 }, () => newMote(true)); }
+function newMote(init) {
+  return bgMode_ === "hell"
+    ? { x: Math.random(), y: init ? Math.random() : 1.05, s: .0012 + Math.random() * .003, r: .8 + Math.random() * 2.2, w: Math.random() * 6, c: Math.random() < .5 ? "255,90,40" : "255,170,60" }
+    : { x: Math.random(), y: init ? Math.random() : -.05, s: .0004 + Math.random() * .001, r: 1 + Math.random() * 2.6, w: Math.random() * 6, c: "255,248,220" };
+}
+(function bgLoop(t) {
+  bg.width = innerWidth; bg.height = innerHeight;
+  for (let i = 0; i < motes.length; i++) {
+    const p = motes[i];
+    if (bgMode_ === "hell") { p.y -= p.s; if (p.y < -.05) motes[i] = newMote(false); }
+    else { p.y += p.s; if (p.y > 1.05) motes[i] = newMote(false); }
+    const tw = .5 + .5 * Math.sin(t / 400 + p.w * 3);
+    bctx.fillStyle = `rgba(${p.c},${.25 + .5 * tw})`;
+    bctx.beginPath(); bctx.arc((p.x + Math.sin(t / 1500 + p.w) * .01) * bg.width, p.y * bg.height, p.r, 0, Math.PI * 2); bctx.fill();
+  }
+  requestAnimationFrame(bgLoop);
+})(0);
+
+/* ---------- 啟動 ---------- */
+setMode(st.mode || "heaven");
+window.__draw = { get st() { return st; }, canMatch };
+})();
+</script>
+</body>
+</html>

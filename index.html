@@ -167,7 +167,8 @@
     <div class="foot">
       <div id="qr"></div>
       <div><b>📱 掃描領取你的賓果卡</b>連成 <span style="color:var(--gold)">兩條線</span> 就喊 BINGO！<br><span id="cardUrl"></span></div>
-      <a class="iconBtn" id="monoLink" href="monopoly.html" style="margin-left:auto;text-decoration:none;display:flex;align-items:center;flex:none">🎲 前往大富翁</a>
+      <a class="iconBtn" id="drawLink" href="draw.html" style="margin-left:auto;text-decoration:none;display:flex;align-items:center;flex:none">🎁 抽禮物</a>
+      <a class="iconBtn" id="monoLink" href="monopoly.html" style="text-decoration:none;display:flex;align-items:center;flex:none">🎲 前往大富翁</a>
     </div>
   </section>
 </div>
@@ -181,6 +182,8 @@ document.title = EV.name + " · 賓果開獎機";
 document.getElementById("evName").textContent = EV.spaced;
 if (EV.monopoly) document.getElementById("monoLink").href = "monopoly.html" + EV.query;
 else document.getElementById("monoLink").remove();
+if (EV.draw) document.getElementById("drawLink").href = "draw.html" + EV.query;
+else document.getElementById("drawLink").remove();
 const $ = s => document.querySelector(s);
 
 /* ---------- 顏色（像樂透：依號碼區段上色） ---------- */
