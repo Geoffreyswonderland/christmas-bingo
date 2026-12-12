@@ -187,7 +187,7 @@ const $ = s => document.querySelector(s);
 const PEOPLE = [
   { n: "憨憨", e: "🐻" }, { n: "吉姆", e: "🎩" }, { n: "喬", e: "🎸" },
   { n: "喬的男人", e: "💪" }, { n: "WB", e: "⭐" }, { n: "哈姆太郎", e: "🐹" },
-  { n: "SKY", e: "☁️" }, { n: "阿鵝", e: "🪿" }, { n: "丹鵝", e: "🦢" },
+  { n: "SKY", e: "☁️" }, { n: "阿鵝", e: "🪿" }, { n: "鵝美人", e: "🦢" },
 ];
 const NAMES = PEOPLE.map(p => p.n);
 const emo = n => (PEOPLE.find(p => p.n === n) || {}).e || "🎄";
@@ -202,7 +202,10 @@ const KEY = EV.prefix + "xb-draw-v1";
 if (EV.takeReset()) { try { localStorage.removeItem(KEY); } catch (e) {} }
 let st = null;
 try { st = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
-if (!st || !st.heaven) st = { mode: "heaven", heaven: [], hell: [] };   // 每筆：{ by: 抽的人, from: 禮物主人, at: 時間 }
+if (!st || !st.heaven) st = { mode: "heaven", heaven: [], hell: [] };
+// 改名：舊紀錄裡的「丹鵝」換成「鵝美人」
+const RENAMED = { "丹鵝": "鵝美人" };
+["heaven", "hell"].forEach(m => st[m].forEach(r => { if (RENAMED[r.by]) r.by = RENAMED[r.by]; if (RENAMED[r.from]) r.from = RENAMED[r.from]; }));   // 每筆：{ by: 抽的人, from: 禮物主人, at: 時間 }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
 let soundOn = true; try { soundOn = localStorage.getItem("xb-sound") !== "0"; } catch (e) {}
 let current = null, phase = "pick"; // pick | ready | spinning | stopping | reveal
