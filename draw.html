@@ -150,7 +150,7 @@
         <button class="ghost" id="backBtn">← 換人</button>
         <button class="btn" id="spinBtn">開始轉<span class="k">SPACE</span></button>
       </div>
-      <div class="prompt"><small id="spinHint">按下開始，禮物盒會轉起來；再按一次就停下</small></div>
+      <div class="prompt"><small id="spinHint">按下開始讓禮物盒轉起來，再按一次「停」，正前方那一盒就是你的（自己的禮物不在裡面）</small></div>
     </section>
   </main>
 
@@ -304,7 +304,11 @@ const ring = $("#ring");
 let slots = [], rot = 0, vel = .25, step = 0, radius = 0, stopPlan = null, lastTickIdx = 0;
 function buildRing() {
   ring.innerHTML = ""; slots = [];
-  const count = giftsLeft().length;
+  // 每個盒子就是一份真的禮物（打亂順序、看不到是誰的）；不放自己的，也不放會讓後面的人卡住的
+  const others = drawersLeft().filter(n => n !== current);
+  const gifts = giftsLeft().filter(g => g !== current && canMatch(others, giftsLeft().filter(x => x !== g)));
+  for (let i = gifts.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [gifts[i], gifts[j]] = [gifts[j], gifts[i]]; }
+  const count = gifts.length;
   const scene = $("#scene").getBoundingClientRect();
   const bw = Math.min(scene.height * .55, 170);
   ring.style.setProperty("--bw", bw + "px");
@@ -313,6 +317,7 @@ function buildRing() {
   for (let i = 0; i < count; i++) {
     const s = document.createElement("div"); s.className = "slot";
     s.innerHTML = `<div class="gbox"><div class="body"></div><div class="rv"></div><div class="rh"></div><div class="lid"></div><div class="bow">${st.mode === "hell" ? "💀" : "🎀"}</div><div class="mark">?</div></div>`;
+    s.dataset.gift = gifts[i];
     ring.appendChild(s); slots.push(s);
   }
   layoutRing();
@@ -336,7 +341,7 @@ let lastT = performance.now();
 function loop(now) {
   const dt = Math.min(.05, (now - lastT) / 1000); lastT = now;
   if (slots.length) {
-    if (phase === "spinning") { vel = Math.min(14, vel + 20 * dt); rot -= vel * dt; }
+    if (phase === "spinning") { vel = Math.min(7, vel + 14 * dt); rot -= vel * dt; }
     else if (phase === "stopping" && stopPlan) {
       const p = Math.min(1, (now - stopPlan.t0) / stopPlan.dur);
       const e = 1 - Math.pow(1 - p, 3.2);
@@ -361,7 +366,7 @@ function choose(n) {
   audio(); sfx.select(); current = n; phase = "ready"; vel = .25;
   $("#drawer").innerHTML = `<span class="av">${emo(n)}</span>${esc(n)} 要抽${MODE[st.mode].label}禮物`;
   $("#spinBtn").innerHTML = `開始轉<span class="k">SPACE</span>`; $("#spinBtn").disabled = false;
-  $("#spinHint").textContent = "按下開始，禮物盒會轉起來；再按一次就停下";
+  $("#spinHint").textContent = "按下開始讓禮物盒轉起來，再按一次「停」，正前方那一盒就是你的（自己的禮物不在裡面）";
   $("#pickStage").classList.add("hidden"); $("#drawStage").classList.remove("hidden");
   requestAnimationFrame(buildRing);
 }
@@ -372,11 +377,12 @@ function spinPress() {
     $("#spinBtn").innerHTML = `停！<span class="k">SPACE</span>`;
     $("#spinHint").textContent = "看準時機，再按一次停下來！";
   } else if (phase === "spinning") {
-    phase = "stopping"; $("#spinBtn").disabled = true; $("#spinHint").textContent = "慢慢停下來了…";
+    phase = "stopping"; $("#spinBtn").disabled = true; $("#spinHint").textContent = "就是這一盒！";
     // 從目前位置再轉 1～2 圈，剛好停在某一個盒子正前方
-    const extra = (1.2 + Math.random() * .8) * 2 * Math.PI;
-    let target = Math.round((rot - extra) / step) * step;
-    stopPlan = { from: rot, to: target, t0: performance.now(), dur: 2600 + Math.random() * 900, done: () => reveal(frontIndex()) };
+    // 停在按下那一刻正對前方的盒子（往轉動方向對齊，不會多轉）
+    const target = Math.round(rot / step) * step;
+    stopPlan = { from: rot, to: target, t0: performance.now(), dur: 650, done: () => reveal(frontIndex()) };
+    play(t => { noise(t, .35, .35, 2500, "bandpass", 2); });
   }
 }
 $("#spinBtn").onclick = spinPress;
@@ -385,7 +391,7 @@ $("#spinBtn").onclick = spinPress;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function reveal(idx) {
   phase = "reveal";
-  const from = pickGift(current);
+  const from = slots[idx].dataset.gift; // 停在哪個盒子，就是哪份禮物
   const isHell = st.mode === "hell";
   const src = slots[idx].querySelector(".gbox"), r = src.getBoundingClientRect();
   // 把選中的盒子「拿出來」到最前面
