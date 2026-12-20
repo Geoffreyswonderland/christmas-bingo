@@ -183,14 +183,16 @@
 "use strict";
 const $ = s => document.querySelector(s);
 
-/* ---------- 名單（照名單順序；每人各準備一份天堂、一份地獄） ---------- */
+/* ---------- 名單：PEOPLE 是今天會來抽的人；EXTRA_GIFTS 是人沒到但有準備禮物的人 ---------- */
 const PEOPLE = [
   { n: "Chevonne", e: "✨" }, { n: "吉姆", e: "🎩" }, { n: "Hello Kitty", e: "🎀" },
   { n: "Dear Daniel", e: "💙" }, { n: "暖男", e: "☕" }, { n: "哈姆太郎", e: "🐹" },
   { n: "SKY", e: "☁️" }, { n: "阿鵝", e: "🪿" }, { n: "鵝美人", e: "🦢" },
 ];
-const NAMES = PEOPLE.map(p => p.n);
-const emo = n => (PEOPLE.find(p => p.n === n) || {}).e || "🎄";
+const EXTRA_GIFTS = [{ n: "憨憨", e: "🐻" }];
+const NAMES = PEOPLE.map(p => p.n);                             // 抽的人（9 位）
+const GIVERS = NAMES.concat(EXTRA_GIFTS.map(p => p.n));        // 禮物主人（10 份）
+const emo = n => (PEOPLE.concat(EXTRA_GIFTS).find(p => p.n === n) || {}).e || "🎄";
 const MODE = { heaven: { label: "天堂", ic: "🎁", gift: "天堂禮物" }, hell: { label: "地獄", ic: "💀", gift: "地獄禮物" } };
 
 document.title = EV.name + " · 天堂地獄抽禮物";
@@ -204,7 +206,7 @@ let st = null;
 try { st = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
 if (!st || !st.heaven) st = { mode: "heaven", heaven: [], hell: [] };
 // 改名：舊紀錄裡的舊名字換成新名字
-const RENAMED = { "丹鵝": "鵝美人", "喬": "Hello Kitty", "喬的男人": "Dear Daniel", "WB": "暖男", "憨憨": "Chevonne" };
+const RENAMED = { "丹鵝": "鵝美人", "喬": "Hello Kitty", "喬的男人": "Dear Daniel", "WB": "暖男" };
 ["heaven", "hell"].forEach(m => st[m].forEach(r => { if (RENAMED[r.by]) r.by = RENAMED[r.by]; if (RENAMED[r.from]) r.from = RENAMED[r.from]; }));   // 每筆：{ by: 抽的人, from: 禮物主人, at: 時間 }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
 let soundOn = true; try { soundOn = localStorage.getItem("xb-sound") !== "0"; } catch (e) {}
@@ -212,7 +214,7 @@ let current = null, phase = "pick"; // pick | ready | spinning | stopping | reve
 
 const recs = () => st[st.mode];
 const drawnBy = () => new Set(recs().map(r => r.by));
-const giftsLeft = () => NAMES.filter(n => !recs().some(r => r.from === n));
+const giftsLeft = () => GIVERS.filter(n => !recs().some(r => r.from === n));
 const drawersLeft = () => NAMES.filter(n => !drawnBy().has(n));
 
 /* 剩下的人和禮物能不能全部配對，而且沒有人拿到自己的（避免最後一個人只剩自己的禮物） */
@@ -268,7 +270,11 @@ function renderNames() {
   });
   const m = MODE[st.mode], left = drawersLeft().length;
   $("#pickPrompt").innerHTML = left ? `${m.ic} 誰要抽${m.label}禮物？<small>先點自己的名字，系統保證不會抽到自己準備的禮物</small>`
-                                    : `${m.ic} ${m.label}禮物全部抽完了！<small>${st.mode === "heaven" ? "切到右上角「抽地獄」繼續" : "切到右上角「抽天堂」看看結果"}</small>`;
+                                    : `${m.ic} 大家都抽完${m.label}禮物了！<small>${leftoverText()}${st.mode === "heaven" ? "切到右上角「抽地獄」繼續" : "切到右上角「抽天堂」看看結果"}</small>`;
+}
+function leftoverText() {
+  const g = giftsLeft();
+  return g.length ? `還剩 ${g.map(n => `${emo(n)} ${esc(n)}`).join("、")} 準備的${MODE[st.mode].gift}，由主持人決定怎麼送出 🎁<br>` : "";
 }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -280,6 +286,13 @@ function renderResults() {
     const r = recs().find(x => x.by === n);
     const el = document.createElement("div"); el.className = "res" + (r ? "" : " empty") + (n === newRow ? " new" : "");
     el.innerHTML = `<span class="a">${emo(n)} ${esc(n)}</span><span class="arrow">抽到</span><span class="b">${r ? esc(r.from) + " 的" : "—"}</span>`;
+    box.appendChild(el);
+  });
+  // 多出來的禮物（人沒到的那份，或任何沒被抽走的）
+  if (!drawersLeft().length) giftsLeft().forEach(g => {
+    const el = document.createElement("div"); el.className = "res";
+    el.style.borderColor = "var(--accent)";
+    el.innerHTML = `<span class="a">🎁 剩下一份</span><span class="b">${emo(g)} ${esc(g)} 的</span>`;
     box.appendChild(el);
   });
   newRow = null;
