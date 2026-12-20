@@ -183,16 +183,17 @@
 "use strict";
 const $ = s => document.querySelector(s);
 
-/* ---------- 名單：PEOPLE 是今天會來抽的人；EXTRA_GIFTS 是人沒到但有準備禮物的人 ---------- */
+/* ---------- 名單：PEOPLE 是今天會來抽的人；ABSENT 是人沒到、有準備禮物，最後剩下的那份保留給他 ---------- */
 const PEOPLE = [
   { n: "Chevonne", e: "✨" }, { n: "吉姆", e: "🎩" }, { n: "Hello Kitty", e: "🎀" },
   { n: "Dear Daniel", e: "💙" }, { n: "暖男", e: "☕" }, { n: "哈姆太郎", e: "🐹" },
   { n: "SKY", e: "☁️" }, { n: "阿鵝", e: "🪿" }, { n: "鵝美人", e: "🦢" },
 ];
-const EXTRA_GIFTS = [{ n: "憨憨", e: "🐻" }];
+const ABSENT = [{ n: "憨憨", e: "🐻" }];
 const NAMES = PEOPLE.map(p => p.n);                             // 抽的人（9 位）
-const GIVERS = NAMES.concat(EXTRA_GIFTS.map(p => p.n));        // 禮物主人（10 份）
-const emo = n => (PEOPLE.concat(EXTRA_GIFTS).find(p => p.n === n) || {}).e || "🎄";
+const ABSENT_NAMES = ABSENT.map(p => p.n);
+const GIVERS = NAMES.concat(ABSENT_NAMES);                      // 禮物主人（10 份），也是最後拿到禮物的人
+const emo = n => (PEOPLE.concat(ABSENT).find(p => p.n === n) || {}).e || "🎄";
 const MODE = { heaven: { label: "天堂", ic: "🎁", gift: "天堂禮物" }, hell: { label: "地獄", ic: "💀", gift: "地獄禮物" } };
 
 document.title = EV.name + " · 天堂地獄抽禮物";
@@ -227,8 +228,9 @@ function canMatch(drawers, gifts) {
   }
   return false;
 }
+const absentLeft = () => ABSENT_NAMES.filter(n => !drawnBy().has(n));
 function pickGift(drawer) {
-  const others = drawersLeft().filter(n => n !== drawer);
+  const others = drawersLeft().filter(n => n !== drawer).concat(absentLeft());
   const ok = giftsLeft().filter(g => g !== drawer && canMatch(others, giftsLeft().filter(x => x !== g)));
   return ok[Math.floor(Math.random() * ok.length)];
 }
@@ -273,8 +275,8 @@ function renderNames() {
                                     : `${m.ic} 大家都抽完${m.label}禮物了！<small>${leftoverText()}${st.mode === "heaven" ? "切到右上角「抽地獄」繼續" : "切到右上角「抽天堂」看看結果"}</small>`;
 }
 function leftoverText() {
-  const g = giftsLeft();
-  return g.length ? `還剩 ${g.map(n => `${emo(n)} ${esc(n)}`).join("、")} 準備的${MODE[st.mode].gift}，由主持人決定怎麼送出 🎁<br>` : "";
+  const rs = recs().filter(r => ABSENT_NAMES.includes(r.by));
+  return rs.length ? rs.map(r => `${emo(r.by)} ${esc(r.by)} 的${MODE[st.mode].gift}：${esc(r.from)} 準備的那份（請幫忙保留）`).join("<br>") + "<br>" : "";
 }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -288,16 +290,17 @@ function renderResults() {
     el.innerHTML = `<span class="a">${emo(n)} ${esc(n)}</span><span class="arrow">抽到</span><span class="b">${r ? esc(r.from) + " 的" : "—"}</span>`;
     box.appendChild(el);
   });
-  // 多出來的禮物（人沒到的那份，或任何沒被抽走的）
-  if (!drawersLeft().length) giftsLeft().forEach(g => {
-    const el = document.createElement("div"); el.className = "res";
-    el.style.borderColor = "var(--accent)";
-    el.innerHTML = `<span class="a">🎁 剩下一份</span><span class="b">${emo(g)} ${esc(g)} 的</span>`;
+  // 沒到的人：最後剩下的那份保留給他
+  ABSENT_NAMES.forEach(n => {
+    const r = recs().find(x => x.by === n);
+    const el = document.createElement("div"); el.className = "res" + (r ? "" : " empty") + (n === newRow ? " new" : "");
+    el.style.borderStyle = "dashed";
+    el.innerHTML = `<span class="a">${emo(n)} ${esc(n)} <small style="color:var(--muted);font-weight:400">（沒到）</small></span><span class="arrow">保留</span><span class="b">${r ? esc(r.from) + " 的" : "最後剩下的"}</span>`;
     box.appendChild(el);
   });
   newRow = null;
   $("#resTitle").textContent = `${MODE[st.mode].ic} ${MODE[st.mode].label}結果`;
-  $("#resCount").textContent = `${recs().length} / ${NAMES.length}`;
+  $("#resCount").textContent = `${recs().length} / ${GIVERS.length}`;
 }
 
 /* ---------- 模式切換 ---------- */
@@ -318,7 +321,7 @@ let slots = [], rot = 0, vel = .25, step = 0, radius = 0, stopPlan = null, lastT
 function buildRing() {
   ring.innerHTML = ""; slots = [];
   // 每個盒子就是一份真的禮物（打亂順序、看不到是誰的）；不放自己的，也不放會讓後面的人卡住的
-  const others = drawersLeft().filter(n => n !== current);
+  const others = drawersLeft().filter(n => n !== current).concat(absentLeft());
   const gifts = giftsLeft().filter(g => g !== current && canMatch(others, giftsLeft().filter(x => x !== g)));
   for (let i = gifts.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [gifts[i], gifts[j]] = [gifts[j], gifts[i]]; }
   const count = gifts.length;
@@ -472,7 +475,24 @@ function accept() {
   $("#rays").animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: "forwards" });
   const done = drawersLeft().length === 0;
   toPick();
+  if (done && absentLeft().length) { reserveForAbsent(); return; }
   if (done) celebrate();
+}
+function reserveForAbsent() {
+  const n = absentLeft()[0];
+  const others = absentLeft().filter(x => x !== n);
+  const g = giftsLeft().find(x => x !== n && canMatch(others, giftsLeft().filter(y => y !== x)));
+  if (!g) return;
+  const m = MODE[st.mode];
+  pending = { by: n, from: g, at: Date.now(), auto: true };
+  $("#cTag").textContent = `${m.ic} 保留給沒到的人`;
+  $("#cFor").textContent = `最後剩下的這份，保留給 ${emo(n)} ${n}`;
+  $("#cFrom").innerHTML = `<span class="av">${emo(g)}</span>${esc(g)}`;
+  $("#cGift").textContent = `準備的${m.gift}`;
+  $("#shade").classList.add("on"); $("#reveal").classList.add("show");
+  const card = $("#card"); card.style.display = "block"; phase = "reveal";
+  card.animate([{ transform: "translate(-50%,-30%) scale(.3)", opacity: 0 }, { transform: "translate(-50%,-50%) scale(1)", opacity: 1 }], { duration: 600, easing: "cubic-bezier(.2,1.2,.4,1)" });
+  st.mode === "hell" ? sfx.rumble() : sfx.sparkle();
 }
 $("#okBtn").onclick = accept;
 function celebrate() {
@@ -483,7 +503,9 @@ function celebrate() {
 /* ---------- 撤銷／重來 ---------- */
 $("#undoBtn").onclick = () => {
   if (phase !== "pick" || !recs().length) return;
-  const r = recs().pop(); save(); toPick();
+  const r = recs().pop();
+  if (r.auto && recs().length) recs().pop();
+  save(); toPick();
 };
 let armT = null;
 $("#resetBtn").onclick = e => {
